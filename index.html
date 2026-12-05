@@ -144,7 +144,7 @@ if(tab=='train')v.innerHTML=`<div class="card" style="text-align:center">${avata
 else if(tab=='battle')vBattle(v);
 else v.innerHTML=unl().length||S.cu.length?[...unl(),...S.cu].map(e=>{const m=e.m||e.moves;return`<div class="card" style="border-color:${e.c}">${S.cu.includes(e)?(e.lk?zxLockUi(e):`<button onclick="editEl(${S.cu.indexOf(e)})" style="float:right;padding:4px 12px">編集</button>`):""}<b style="${tx(e)}">${e.n}エレメント</b>（技${m.length}つ）${m.map(x=>`<div class="mu">${x.big?'🌟大技　':''}${x.n}　MP${x.mp}　${ds(x)}　エフェクト：${[...new Set(Array.from({length:x.hits||1},(_,k)=>FXN[fxOf(x,k).t]))].join('・')}</div>`).join("")}</div>`}).join(""):`<div class="card mu">まだエレメントがない。修行してLv2を目指そう。</div>`}
 function train(k){if(k==3){S.hp=S.maxhp;S.mp=S.maxmp;save();toast("体力が戻った");return render()}
-if(k==0)S.atk+=10000;if(k==1){S.maxhp+=4000;S.hp+=4000}if(k==2){S.maxmp+=2;S.mp+=2}addExp(12);render()}
+if(k==0)S.atk+=3;if(k==1){S.maxhp+=4;S.hp+=4}if(k==2){S.maxmp+=2;S.mp+=2}addExp(12);render()}
 function vBattle(v){
 if(!B){v.innerHTML=`<div class="card" style="text-align:center">${avatar()}<p class="mu">自分の技を試そう。勝つと経験値がもらえる。</p><button onclick="fight()">敵を探す</button></div>`;return}
 const e=B.e;v.innerHTML=`<div class="card"><div class="en" id="en">${e.i}</div><div style="text-align:center">${e.n}（${EL[e.el].n}属性）${e.burn?" 🔥":""}${e.poison?" ☠":""}${e.stun?" 💫":""}</div><div class="row">${bar(e.hp,e.max,"#ff5a6e")}<span class="mu">${Math.max(0,e.hp)}</span></div></div>
