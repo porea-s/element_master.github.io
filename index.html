@@ -210,8 +210,8 @@ const n=$('cn').value.trim()||pending.n,E={n,c,c2,g,moves:pending.items.map(({m,
 /* セーブファイル */
 const dlP=(async()=>{try{return window.claude?await window.claude.use('downloads'):null}catch(e){return null}})();
 function txFallback(m){toast(m);const p=$('txp');if(p.style.display==='none')txToggle();else txMake()}
-async function exportData(){const d=await dlP;if(!d)return txFallback('この環境ではファイル保存が使えないので、テキスト保存を開いた');
-try{await d.save({filename:`element-master-Lv${S.lv}.json`,data:JSON.stringify({app:"element-master",v:1,save:S},null,1)});toast("セーブファイルを保存した")}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('少し待ってからもう一度押してね');return}txFallback('ファイル保存が使えないので、テキスト保存を開いた')}}
+async function exportData(){const d=await zxDl();if(!d){zxNote('保存機能が使えない理由：'+zxWhy());return txFallback('ファイル保存が使えないので、テキスト保存を開いた')}
+try{await d.save({filename:`element-master-Lv${S.lv}.json`,data:JSON.stringify({app:"element-master",v:1,save:S},null,1)});toast("セーブファイルを保存した")}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('少し待ってからもう一度押してね');return}zxNote('保存エラー：'+(c||(e&&e.message)||'不明'));txFallback('ファイル保存が使えないので、テキスト保存を開いた')}}
 function importData(inp){const f=inp.files[0];inp.value="";if(!f)return;const r=new FileReader();r.onload=()=>applyText(r.result);r.readAsText(f)}
 function applyText(txt){try{
 const j=parseSave(txt),s=j.save||j;if(!s||typeof s.lv!=="number"||!Array.isArray(s.cu))throw 0;
@@ -329,9 +329,9 @@ busy=1;say('暗号化中…（数秒かかる）');
 try{const id=S.id||await mkId(au);let pk;try{pk=await openId(id,au)}catch(e){return say('作者パスフレーズが違う')}
 const txt=arm(await enc(sel.map(e=>({n:e.n,c:e.c,c2:e.c2,g:e.g,moves:e.moves})),pw,id,pk));
 if(first){S.id=id;save()}
-const d=await dlP,name=`element-master-${sel.length>1?'all':(sel[0].n.replace(/[^\wぁ-んァ-ヶ一-龠ー]/g,'')||'element')}.txt`,o=$('xout');let done=false;
-if(d){try{await d.save({filename:name,data:txt});done=true}catch(e){if(e&&e.code==='declined'){say('保存をやめた');return}}}
-if(done){o.style.display='none';say(`保存した（${sel.length}個）。作者ID ${fpf(id.fp)}`)}else{o.value=txt;o.style.display='block';o.focus();o.select();say('ファイル保存が使えないので下の欄に出した。全部コピーして、メモ帳などに.txtで保存してね')}
+const d=await getDl(),name=`element-master-${sel.length>1?'all':(sel[0].n.replace(/[^\wぁ-んァ-ヶ一-龠ー]/g,'')||'element')}.txt`,o=$('xout');let done=false;
+let err='';if(d){try{await d.save({filename:name,data:txt});done=true}catch(e){if(e&&e.code==='declined'){say('保存をやめた');return}err='保存エラー：'+(e&&(e.code||e.message))}}else{err=why;blob(name,txt)}
+if(done){o.style.display='none';say(`保存した（${sel.length}個）。作者ID ${fpf(id.fp)}`)}else{o.value=txt;o.style.display='block';o.focus();o.select();say(`ファイル保存が使えない（${err}）ので下の欄に出した。全部コピーして、メモ帳などに.txtで保存してね`)}
 ['xpw','xpw2','xau','xau2'].forEach(i=>$(i).value='')}
 catch(e){say('暗号化に失敗した：'+(e&&e.message||e))}finally{busy=0}}
 function fileIn(inp){const f=inp.files[0];inp.value='';if(!f)return;if(f.size>5e6)return say('ファイルが大きすぎる');const r=new FileReader();r.onload=()=>{$('xta').value=r.result;say('ファイルを読み込んだ。パスワードを入れて「読み込む」を押してね')};r.readAsText(f)}
@@ -349,7 +349,19 @@ catch(e){say(e==='fmt'?'このアプリの暗号化ファイルではない':e==
 const needOk=e=>e.moves.some(m=>[m.fx,...(m.fxs||[])].some(f=>f&&f.t==='code'&&!f.ok)),
 lockUi=e=>`<span class="mu" style="float:right;text-align:right">🔒 作者ID ${fpf(e.by)}<br>他の人のエレメントは編集できない${needOk(e)?`<br><button onclick="zxAllow(${S.cu.indexOf(e)})" style="padding:4px 10px;margin-top:4px">⚠コードを許可（作者を信頼するときだけ）</button>`:''}</span>`;
 function allow(i){const e=S.cu[i];if(!e)return;e.moves.forEach(m=>[m.fx,...(m.fxs||[])].forEach(f=>{if(f&&f.t==='code')f.ok=true}));save();render();toast('コードエフェクトを有効にした')}
-Object.assign(window,{zxToggle:tog,zxSave:sv,zxLoad:ld,zxFile:fileIn,zxFill:fill,zxAllow:allow,zxLockUi:lockUi,zxByOk:byOk,zxIdOk:idOk});
+let why='';
+async function getDl(){why='';
+try{const C=window.claude;if(!C||typeof C.use!=='function'){why='この画面にはClaudeの保存機能が無い。claude.ai／Claudeアプリ内でこのアーティファクトを開き直してね（保存したHTMLや単独ページでは使えない）';return null}
+let d=await C.use('downloads');if(d)return d;
+const pm=await C.use('permissions'),st=pm?await pm.state('downloads'):'unavailable';
+if(st==='prompt'){await pm.request(['downloads']);d=await C.use('downloads');if(d)return d;why='ダウンロードの許可が得られなかった'}
+else if(st==='denied')why='ダウンロードが許可されていない。アーティファクトの「権限（Permissions）」メニューでダウンロードをオンにしてね';
+else why='このページでは保存機能が提供されていない（'+st+'）。claude.ai／Claudeアプリ内でアーティファクトを開き直してね'}
+catch(e){why='保存機能の確認に失敗：'+(e&&(e.code||e.message)||e)}
+return null}
+function note(t){let n=$('zxwhy');if(!n){n=document.createElement('div');n.id='zxwhy';n.className='mu';n.style.cssText='color:#ffb86b;margin-bottom:6px';$('txp').insertBefore(n,$('txp').firstChild)}n.textContent=t}
+function blob(name,text){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){}}
+Object.assign(window,{zxDl:getDl,zxWhy:()=>why,zxNote:note,zxBlob:blob,zxToggle:tog,zxSave:sv,zxLoad:ld,zxFile:fileIn,zxFill:fill,zxAllow:allow,zxLockUi:lockUi,zxByOk:byOk,zxIdOk:idOk});
 })();
 /* テキスト保存 */
 function saveText(){const j=JSON.stringify({app:'element-master',v:1,save:S});let b='';new TextEncoder().encode(j).forEach(c=>{b+=String.fromCharCode(c)});return 'EMG1:'+btoa(b)}
