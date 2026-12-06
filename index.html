@@ -144,7 +144,7 @@ if(tab=='train')v.innerHTML=`<div class="card" style="text-align:center">${avata
 else if(tab=='battle')vBattle(v);
 else v.innerHTML=unl().length||S.cu.length?[...unl(),...S.cu].map(e=>{const m=e.m||e.moves;return`<div class="card" style="border-color:${e.c}">${S.cu.includes(e)?(e.lk?zxLockUi(e):`<button onclick="editEl(${S.cu.indexOf(e)})" style="float:right;padding:4px 12px">編集</button>`):""}<b style="${tx(e)}">${e.n}エレメント</b>（技${m.length}つ）${m.map(x=>`<div class="mu">${x.big?'🌟大技　':''}${x.n}　MP${x.mp}　${ds(x)}　エフェクト：${[...new Set(Array.from({length:x.hits||1},(_,k)=>FXN[fxOf(x,k).t]))].join('・')}</div>`).join("")}</div>`}).join(""):`<div class="card mu">まだエレメントがない。修行してLv2を目指そう。</div>`}
 function train(k){if(k==3){S.hp=S.maxhp;S.mp=S.maxmp;save();toast("体力が戻った");return render()}
-if(k==0)S.atk+=3;if(k==1){S.maxhp+=4;S.hp+=4}if(k==2){S.maxmp+=2;S.mp+=2}addExp(12);render()}
+if(k==0)S.atk+=10000;if(k==1){S.maxhp+=4000;S.hp+=4000}if(k==2){S.maxmp+=2;S.mp+=2}addExp(12);render()}
 function vBattle(v){
 if(!B){v.innerHTML=`<div class="card" style="text-align:center">${avatar()}<p class="mu">自分の技を試そう。勝つと経験値がもらえる。</p><button onclick="fight()">敵を探す</button></div>`;return}
 const e=B.e;v.innerHTML=`<div class="card"><div class="en" id="en">${e.i}</div><div style="text-align:center">${e.n}（${EL[e.el].n}属性）${e.burn?" 🔥":""}${e.poison?" ☠":""}${e.stun?" 💫":""}</div><div class="row">${bar(e.hp,e.max,"#ff5a6e")}<span class="mu">${Math.max(0,e.hp)}</span></div></div>
@@ -318,7 +318,7 @@ return{n,c:col,c2:col2,g:!!c.g,moves:(Array.isArray(c.moves)?c.moves:[]).slice(0
 let busy=0;const say=t=>{$('xmsg').textContent=t};
 function fill(){const s=$('xsel');if(!s)return;const v=s.value,add=(val,t)=>{const o=document.createElement('option');o.value=val;o.textContent=t;s.appendChild(o)};s.textContent='';if(S.cu.some(e=>!e.lk))add('all','自作エレメントすべて');S.cu.forEach((e,i)=>{if(!e.lk)add(i,e.n+'エレメント')});if(!s.options.length)add('','（保存できる自作エレメントがない）');if([...s.options].some(o=>o.value===v))s.value=v;$('xau2').style.display=S.id?'none':''}
 function tog(){const p=$('xp'),o=p.style.display==='none';p.style.display=o?'block':'none';if(o){fill();say('')}}
-async function sv(){if(busy)return;if(!cs)return say('この環境では暗号化が使えない');
+async function sv(){if(busy)return;if(!cs)return say('この環境では暗号化が使えない（http://の自前サーバーでは動かない。https://・localhost・ファイルを直接開く場合なら使える）');
 const g=i=>$(i).value,pw=g('xpw'),au=g('xau'),first=!S.id,v=g('xsel'),sel=v==='all'?S.cu.filter(e=>!e.lk):[S.cu[+v]];
 if(!sel[0]||sel[0].lk)return say('保存できる自作エレメントがない（他の人が作ったエレメントは保存できない）');
 if(pw.length<10||au.length<10)return say('パスワードと作者パスフレーズは10文字以上にしてね');
@@ -335,7 +335,7 @@ if(done){o.style.display='none';say(`保存した（${sel.length}個）。作者
 ['xpw','xpw2','xau','xau2'].forEach(i=>$(i).value='')}
 catch(e){say('暗号化に失敗した：'+(e&&e.message||e))}finally{busy=0}}
 function fileIn(inp){const f=inp.files[0];inp.value='';if(!f)return;if(f.size>5e6)return say('ファイルが大きすぎる');const r=new FileReader();r.onload=()=>{$('xta').value=r.result;say('ファイルを読み込んだ。パスワードを入れて「読み込む」を押してね')};r.readAsText(f)}
-async function ld(){if(busy)return;if(!cs)return say('この環境では暗号化が使えない');
+async function ld(){if(busy)return;if(!cs)return say('この環境では暗号化が使えない（http://の自前サーバーでは動かない。https://・localhost・ファイルを直接開く場合なら使える）');
 const t=$('xta').value,pw=$('xpw3').value;
 if(!t.trim())return say('暗号化テキストを貼り付けるか、ファイルを選んでね');if(!pw)return say('ファイルのパスワードを入れてね');if(t.length>8e6)return say('大きすぎて読めない');
 busy=1;say('確認中…（数秒かかる）');
@@ -350,8 +350,10 @@ const needOk=e=>e.moves.some(m=>[m.fx,...(m.fxs||[])].some(f=>f&&f.t==='code'&&!
 lockUi=e=>`<span class="mu" style="float:right;text-align:right">🔒 作者ID ${fpf(e.by)}<br>他の人のエレメントは編集できない${needOk(e)?`<br><button onclick="zxAllow(${S.cu.indexOf(e)})" style="padding:4px 10px;margin-top:4px">⚠コードを許可（作者を信頼するときだけ）</button>`:''}</span>`;
 function allow(i){const e=S.cu[i];if(!e)return;e.moves.forEach(m=>[m.fx,...(m.fxs||[])].forEach(f=>{if(f&&f.t==='code')f.ok=true}));save();render();toast('コードエフェクトを有効にした')}
 let why='';
+/* Claude以外（ローカルファイル・自前サーバー等）では普通のブラウザのダウンロードで保存する */
+function localDl(){return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download=filename;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}}}
 async function getDl(){why='';
-try{const C=window.claude;if(!C||typeof C.use!=='function'){why='この画面にはClaudeの保存機能が無い。claude.ai／Claudeアプリ内でこのアーティファクトを開き直してね（保存したHTMLや単独ページでは使えない）';return null}
+try{const C=window.claude;if(!C||typeof C.use!=='function')return localDl();
 let d=await C.use('downloads');if(d)return d;
 const pm=await C.use('permissions'),st=pm?await pm.state('downloads'):'unavailable';
 if(st==='prompt'){await pm.request(['downloads']);d=await C.use('downloads');if(d)return d;why='ダウンロードの許可が得られなかった'}
